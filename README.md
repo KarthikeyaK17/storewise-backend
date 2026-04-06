@@ -1,6 +1,8 @@
 
 # Task Manager Backend Developer Assignment
 
+# storewise-backend
+
 Welcome to the Task Manager Backend Developer Assignment! This project is designed to assess your Python skills through a series of tasks that involve working with a task management system. The assignment is divided into Level 1 (easier to moderate) and Level 2 (moderate to hard) tasks, each requiring you to implement specific logic within the provided codebase.
 
 Your objective is to complete the logic for the given tasks inside `task_logic.py` and ensure that all API endpoints work as expected. We encourage you to use best practices, write clean and efficient code, and demonstrate your problem-solving abilities.

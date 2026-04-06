@@ -1,9 +1,11 @@
 # Import FastAPI and dependencies
 from fastapi import FastAPI, HTTPException, Depends
+from sqlalchemy import and_, func, select
 from models import Task, Base, engine, SessionLocal
 from sqlalchemy.orm import Session
 from pydantic import BaseModel
 from datetime import datetime
+from typing import Optional
 
 from task_logic import *
 
@@ -49,11 +51,11 @@ def get_all_tasks(db: Session = Depends(get_db)):
 # Define a Pydantic model for task creation
 class TaskCreate(BaseModel):
     name: str
-    description: str = None
+    description: Optional[str] = None
     due_date: str  # Expecting a string in ISO 8601 format
     priority: int = 1
     status: str = "pending"
-    parent_id: int = None
+    parent_id: Optional[int] = None
     duration: int = 0
 
 @app.post("/tasks")
@@ -104,14 +106,13 @@ def question3_route(db: Session = Depends(get_db)):
 # Question 4
 @app.get("/tasks/question4")
 def question4_route(db: Session = Depends(get_db)):
-
-    parents_without_children = []
-    
-    # Note: We accept any means to solve this question 4
-    # But we want you to ideally use only SQL query to solve this question
-    # Hint: Use a join  
-
-    return []
+    child_parent_ids = select(Task.parent_id).where(Task.parent_id.isnot(None))
+    parents_without_children = (
+        db.query(Task)
+        .filter(Task.parent_id.is_(None), Task.id.not_in(child_parent_ids))
+        .all()
+    )
+    return parents_without_children
 
 # Question 5
 @app.get("/tasks/question5/{task_id}")
@@ -131,16 +132,30 @@ def question6_route(query: str, db: Session = Depends(get_db)):
 
 # Question 7
 @app.get("/tasks/question7")
-def question7_route(db: Session = Depends(get_db)):
+def question7_route(task_a_id: int, task_b_id: int, db: Session = Depends(get_db)):
     tasks = db.query(Task).all()
-    return question7(tasks)
+    return question7(tasks, task_a_id, task_b_id)
 
 # Question 8
 @app.get("/tasks/question8/")
-def question8_route(criteria: dict, sort_by: str, db: Session = Depends(get_db)):
-    
+def question8_route(db: Session = Depends(get_db)):
     # Note: Only use a SQL query to solve this question
-    return None
+    start_date = datetime(2024, 8, 26)
+    end_date = datetime(2024, 9, 9, 23, 59, 59, 999999)
+
+    return (
+        db.query(Task)
+        .filter(
+            and_(
+                Task.created_at >= start_date,
+                Task.created_at <= end_date,
+                func.lower(Task.status) != "completed",
+                func.strftime("%w", Task.created_at) != "0",
+            )
+        )
+        .order_by(Task.created_at.asc())
+        .all()
+    )
 
 # Question 9
 @app.post("/tasks/question9/{worker_threads}")
